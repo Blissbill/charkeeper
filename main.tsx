@@ -151,6 +151,26 @@ function Rich({ text }: { text: string }) {
     </>
   );
 }
+function OfflineStatus() {
+  const [state, setState] = useState("");
+  useEffect(() => {
+    if (!("serviceWorker" in navigator)) return;
+    let mounted = true;
+    navigator.serviceWorker.ready.then((reg) => {
+      if (!mounted || reg.scope !== new URL("./", document.baseURI).href)
+        return;
+      setState(
+        reg.waiting
+          ? "Обновление готово. Закройте все вкладки CharKeeper и откройте приложение снова."
+          : "Лист и каталог доступны без сети",
+      );
+    });
+    return () => {
+      mounted = false;
+    };
+  }, []);
+  return state ? <small role="status">{state}</small> : null;
+}
 function Panel({
   close,
   children,
@@ -347,6 +367,7 @@ function App() {
               <br />
               Данные остаются в этом браузере.
             </small>
+            <OfflineStatus />
           </>
         )}
         {modal && (
@@ -1048,6 +1069,7 @@ function App() {
       return (
         <>
           <h2>Мои персонажи</h2>
+          <OfflineStatus />
           {list.map((a) => (
             <button key={a.id} onClick={() => open(a)}>
               {a.id === s!.id && <Check />}
