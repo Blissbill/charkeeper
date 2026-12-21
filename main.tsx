@@ -1,10 +1,11 @@
 import { ItemIcon, ItemPicker } from "./ItemIcon.tsx";
 import { Catalog } from "./CatalogView.tsx";
 import { DefenseDetails, EquipmentFields, ShieldSelect } from "./Defense.tsx";
+import { wearInSlot, suggestSlot } from "./slots.ts";
 import { shieldChoice, selectShield, manualShield, equipped } from "./model.ts";
 import { localize } from "./catalog.ts";
 import { Inventory, CatalogMark } from "./InventoryView.tsx";
-import { ancestors, bagKey, destinations, removeItem } from "./inventory.ts";
+import { ancestors, destinations, removeItem } from "./inventory.ts";
 import { WeaponIcon, WeaponPicker } from "./WeaponIcon.tsx";
 import { weaponType, weaponLabels } from "./weaponType.ts";
 import { inspirationCount } from "./model.ts";
@@ -240,6 +241,18 @@ function App() {
     [error, warn] = useState(""),
     [, tick] = useState(0),
     [ready, loaded] = useState(false);
+  const [openedBags, setOpenedBags] = useState<Set<string>>(() => new Set());
+  useEffect(() => {
+    if (tab !== 2)
+      setOpenedBags((previous) => (previous.size ? new Set() : previous));
+  }, [tab]);
+  function revealParents(item: Row) {
+    const parents = ancestors(s!.items, item);
+    if (parents.length)
+      setOpenedBags(
+        (previous) => new Set([...previous, ...parents.map((x) => x.id)]),
+      );
+  }
   const file = useRef<HTMLInputElement>(null),
     before = useRef<Sheet | undefined>(undefined),
     library = useRef<any[]>([]);
@@ -413,13 +426,15 @@ function App() {
       detail,
       new: !r,
       d: structuredClone(
-        kind === "spells" && r
-          ? { ...x, name: r!.name }
-          : kind === "slots" && x.id === "shield"
-            ? { ...x, item: shieldChoice(s!) }
-            : kind === "groups"
-              ? { icon: "star", color: "#dce8dd", ...x }
-              : x,
+        kind === "items"
+          ? { ...x, gearType: suggestSlot(s!, x)?.id ?? x.gearType }
+          : kind === "spells" && r
+            ? { ...x, name: r!.name }
+            : kind === "slots" && x.id === "shield"
+              ? { ...x, item: shieldChoice(s!) }
+              : kind === "groups"
+                ? { icon: "star", color: "#dce8dd", ...x }
+                : x,
       ),
       res: structuredClone(res || row("", { current: 0, rest: "Вручную" })),
     });
@@ -673,84 +688,124 @@ function App() {
       <small className="damage">Урон</small>
     </>,
   );
+  const spare = s.slots.filter(
+    (r) => r.position && r.id !== "armor" && r.id !== "shield" && !r.item,
+  );
+  const expanded = s.closed.freeSlots === false;
   const slots = section(
     "slots",
     "Снаряжение",
-    s.slots.map((r) => {
-      const a = find(s.items, r.item),
-        armor = r.id === "armor",
-        I = armor ? Shirt : r.id === "shield" ? Shield : Backpack;
-      return (
-        <button
-          data-record={r.id}
-          className="row slot"
-          key={r.id}
-          onClick={() =>
-            edit
-              ? view("slots", r)
-              : r.id === "shield" && !a && ac.hasShield
-                ? show({ kind: "defense" })
-                : a
-                  ? view(
-                      "items",
-                      a,
-                      armor
-                        ? ac.detail
-                        : r.id === "shield" && ac.hasShield
-                          ? "Щит " + sign(ac.shieldValue)
-                          : "",
-                    )
-                  : view(
-                      "slots",
-                      r,
-                      "Другой предмет можно выбрать через «Изменить».",
-                    )
-          }
-        >
-          {a && !armor && r.id !== "shield" ? (
-            <ItemIcon item={a} />
-          ) : (
-            <I
-              className={r.id === "shield" && ac.hasShield ? "worn-shield" : ""}
-            />
-          )}
-          <span>
-            {a ? (
-              <>
-                {!armor && <small>{r.name} · </small>}
-                {a.name}
-              </>
-            ) : (
-              r.name
-            )}
-          </span>
-          {a ? (
-            <>
-              <b>
-                {r.id === "shield" ? (
-                  sign(ac.shieldValue)
-                ) : skillEffects(a).length ? (
-                  <span title={effectStatus(s, a) || "Эффекты активны"}>
-                    {effectStatus(s, a) ? "○" : "●"}
-                  </span>
+    <>
+      {s.slots
+        .filter((r) => expanded || !spare.includes(r))
+        .map((r) => {
+          const a = find(s.items, r.item),
+            armor = r.id === "armor",
+            I = armor ? Shirt : r.id === "shield" ? Shield : Backpack,
+            status =
+              a && (a.needsAttunement || a.effectSwitch)
+                ? effectStatus(s, a)
+                : "";
+          return (
+            <button
+              data-record={r.id}
+              className="row slot"
+              key={r.id}
+              onClick={() =>
+                edit
+                  ? view("slots", r)
+                  : r.id === "shield" && !a && ac.hasShield
+                    ? show({ kind: "defense" })
+                    : a
+                      ? view(
+                          "items",
+                          a,
+                          armor
+                            ? ac.detail
+                            : r.id === "shield" && ac.hasShield
+                              ? "Щит " + sign(ac.shieldValue)
+                              : "",
+                        )
+                      : view(
+                          "slots",
+                          r,
+                          "Другой предмет можно выбрать через «Изменить».",
+                        )
+              }
+            >
+              {!armor && r.id !== "shield" ? (
+                <ItemIcon item={a || r} />
+              ) : (
+                <I
+                  className={
+                    r.id === "shield" && ac.hasShield ? "worn-shield" : ""
+                  }
+                />
+              )}
+              <span className="slot-label">
+                {a ? (
+                  <>
+                    {!armor && <small>{r.name} · </small>}
+                    {a.name}
+                    {status && <small className="slot-status">{status}</small>}
+                  </>
                 ) : (
-                  a.magic
+                  r.name
                 )}
-              </b>
-              {armor && <strong>КД {ac.display}</strong>}
-            </>
-          ) : r.id === "shield" && ac.hasShield ? (
-            <>
-              <small>Без привязки</small>
-              <b>{sign(ac.shieldValue)}</b>
-            </>
-          ) : (
-            <i>Не надет</i>
-          )}
-          <ChevronRight />
+              </span>
+              {a ? (
+                <>
+                  <b>
+                    {r.id === "shield" ? (
+                      sign(ac.shieldValue)
+                    ) : skillEffects(a).length && !status ? (
+                      <span
+                        title="Эффекты активны"
+                        aria-label="Эффекты активны"
+                      >
+                        ●
+                      </span>
+                    ) : (
+                      a.magic
+                    )}
+                  </b>
+                  {armor && <strong>КД {ac.display}</strong>}
+                </>
+              ) : r.id === "shield" && ac.hasShield ? (
+                <>
+                  <small>Без привязки</small>
+                  <b>{sign(ac.shieldValue)}</b>
+                </>
+              ) : (
+                <i>Не надет</i>
+              )}
+              {a?.wearNote && (
+                <small className={"slot-note" + (status ? " inactive" : "")}>
+                  {a.wearNote}
+                </small>
+              )}
+              <ChevronRight />
+            </button>
+          );
+        })}
+      {spare.length > 0 && (
+        <button
+          className="more slot-toggle"
+          aria-expanded={expanded}
+          onClick={() => {
+            s.closed.freeSlots = expanded;
+            save();
+          }}
+        >
+          {expanded
+            ? "Скрыть свободные слоты"
+            : "Свободные слоты · " + spare.length}
+          <ChevronDown
+            style={{ transform: expanded ? "rotate(180deg)" : undefined }}
+          />
         </button>
-      );
-    }),
+      )}
+    </>,
     add("slots"),
   );
   const abilities = section(
@@ -854,8 +909,7 @@ function App() {
           onAdd={(kind, rows) => {
             array(kind).push(...rows);
             s!.closed[kind] = false;
-            for (const p of ancestors(s!.items, rows[0]))
-              s!.closed[bagKey(p.id)] = false;
+            if (kind === "items") revealParents(rows[0]);
             scrollPositions.current[tab] = scrollY;
             page(2);
             close();
@@ -1193,7 +1247,10 @@ function App() {
         Ритуал: a.ritual,
         Количество: a.quantity,
         "Где лежит": location,
-        Свойства: a.properties,
+        Свойства:
+          k === "items" && a.catalogId
+            ? a.properties?.replace(" · Требуется настройка", "")
+            : a.properties,
         "Магический бонус": a.magic,
         "Источник ресурса": z?.source,
         Ресурс:
@@ -1229,7 +1286,14 @@ function App() {
           a.init + (isFinite(calc(s!, a.init)) ? "" : " (проверьте формулу)"),
         Ссылка: k === "spells" ? r.id : null,
         Редакция: k === "spells" ? s!.edition : null,
-        Настройка: k === "attune" ? r.checked : null,
+        Настройка:
+          k === "attune"
+            ? r.checked
+            : k === "items" && a.needsAttunement
+              ? s!.attune.some((x) => x.item === a.id && x.checked)
+                ? "Настроено"
+                : "Требуется настройка"
+              : null,
       };
       return (
         <>
@@ -1426,15 +1490,12 @@ function App() {
     const gearSlot = k === "slots" && ["shield", "armor"].includes(r.id);
     const worn =
       k === "items" ? s!.slots.find((x) => x.item === r.id)?.id : undefined;
-    const gearType = worn || d.gearType;
+    const gearType = d.gearType;
     const wear = modal.wear ?? !!worn;
     const currentItem = gearType ? equipped(s!, gearType) : undefined;
     function applyWear(target: Sheet) {
-      if (k !== "items" || !find(target.slots, gearType) || (!worn && !wear))
-        return;
-      const id = wear ? d.id : "";
-      if (gearType === "shield") selectShield(target, id);
-      else find(target.slots, gearType)!.item = id;
+      if (k === "items")
+        wearInSlot(target, d.id, wear && gearType ? gearType : "");
     }
     const preview = () => {
       const draft = {
@@ -1567,15 +1628,12 @@ function App() {
       }
       if (k === "spells" && d.name !== a.name) d.customName = d.name;
       if (k === "groups") d.custom = true;
-      if (k === "items" && gearType) {
-        d.gearType = gearType;
-        applyWear(s!);
-      }
+      if (k === "items") applyWear(s!);
       const moved = k === "items" && (r.parentId || "") !== (d.parentId || "");
       Object.assign(r, d);
       if (modal.new) array(k).push(r);
       if (k === "items" && (modal.new || moved)) {
-        for (const p of ancestors(s!.items, r)) s!.closed[bagKey(p.id)] = false;
+        revealParents(r);
       }
       if (modal.new || moved) {
         const destination =
@@ -1879,14 +1937,13 @@ function App() {
                 него предмет.
               </small>
             )}
-            {worn ? (
-              <p>Надето · {find(s!.slots, worn)?.name}</p>
-            ) : (
-              input("gearType", "Тип снаряжения", choices(s!.slots))
+            {input("gearType", "Тип снаряжения", choices(s!.slots))}
+            {worn && !gearType && (
+              <small>При сохранении вещь будет снята.</small>
             )}
             <EquipmentFields
               item={d}
-              type={worn || d.gearType}
+              type={gearType}
               sheet={s!}
               refresh={refresh}
             />
@@ -1917,6 +1974,24 @@ function App() {
               </>
             )}
             {input("properties", "Свойства")}
+            <label>
+              Памятка на листе
+              <textarea
+                className="wear-note-input"
+                aria-label="Памятка на листе"
+                rows={2}
+                placeholder="Что даёт надетая вещь?"
+                value={d.wearNote ?? ""}
+                onChange={(e) => {
+                  d.wearNote = e.target.value;
+                  refresh();
+                }}
+              />
+            </label>
+            <small>
+              Показывается под названием надетой вещи. Оставьте пустой, чтобы
+              скрыть.
+            </small>
             <EffectEditor item={d} sheet={s!} refresh={refresh} />
             {input("magic", "Магический бонус (пометка)")}
           </>
@@ -2015,7 +2090,7 @@ function App() {
               : []),
             "slots",
           ].includes(k) &&
-          !["armor", "shield"].includes(r.id) && (
+          !(k === "slots" && r.position) && (
             <button type="button" className="danger" onClick={remove}>
               <Trash2 />
               Удалить {k === "groups" ? "(" + affected.length + ")" : ""}
@@ -2076,7 +2151,10 @@ function App() {
                 page(i);
                 search("");
                 requestAnimationFrame(() =>
-                  scrollTo(0, i === tab ? 0 : scrollPositions.current[i] || 0),
+                  scrollTo(
+                    0,
+                    i === tab || i === 2 ? 0 : scrollPositions.current[i] || 0,
+                  ),
                 );
               }}
             >
@@ -2275,7 +2353,15 @@ function App() {
                       removeItem(s, x);
                       save();
                     }}
-                    toggle={toggle}
+                    expanded={openedBags}
+                    toggle={(id) =>
+                      setOpenedBags((previous) => {
+                        const next = new Set(previous);
+                        if (next.has(id)) next.delete(id);
+                        else next.add(id);
+                        return next;
+                      })
+                    }
                     open={(x) => view("items", x)}
                     add={(x) =>
                       view("items", undefined, "", {

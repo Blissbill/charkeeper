@@ -83,7 +83,6 @@ export function ShieldSelect({
   value: string;
   onChange: (v: string) => void;
 }) {
-  const armorId = defense(sheet).armor?.id;
   return (
     <label>
       Щит
@@ -95,7 +94,12 @@ export function ShieldSelect({
         <option value="">Не надет</option>
         <option value={manualShield}>Обычный щит без привязки (+2)</option>
         {sheet.items
-          .filter((x) => x.id !== armorId)
+          .filter(
+            (x) =>
+              !sheet.slots.some(
+                (slot) => slot.id !== "shield" && slot.item === x.id,
+              ),
+          )
           .map((x) => (
             <option key={x.id} value={x.id}>
               {x.name} (

@@ -1,3 +1,4 @@
+import { ensureSlots } from "./slots.ts";
 import { normalizeInventory } from "./inventory.ts";
 import { inspirationCount } from "./model.ts";
 import {
@@ -303,7 +304,7 @@ export function read(raw: string): Sheet | any[] {
     items: [],
     inventoryVersion: 1,
     groups: [],
-    slots: [row("Доспех", { id: "armor" }), row("Щит", { id: "shield" })],
+    slots: ensureSlots([]),
     abilities: [],
     resources: [],
     notes: [],
@@ -626,6 +627,7 @@ function importItems(s: Sheet, nodes: any[], parentId = "", legacy = false) {
   }
 }
 export function upgradeInventory(s: Sheet) {
+  ensureSlots(s.slots);
   if (!s.inventoryVersion) {
     let nodes: any[] = [];
     try {

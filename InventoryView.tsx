@@ -2,13 +2,14 @@ import { ItemIcon } from "./ItemIcon.tsx";
 import { useState, useRef, useEffect } from "react";
 import {
   BookMarked,
+  Check,
   Trash2,
   ChevronDown,
   ChevronRight,
   Plus,
 } from "lucide-react";
 import { type Row, type Sheet } from "./model.ts";
-import { visibleItems, bagKey } from "./inventory.ts";
+import { visibleItems } from "./inventory.ts";
 export function CatalogMark() {
   return (
     <small className="catalog-mark">
@@ -19,12 +20,14 @@ export function CatalogMark() {
 }
 export function Inventory({
   sheet,
+  expanded,
   toggle,
   open,
   add,
   remove,
 }: {
   sheet: Sheet;
+  expanded: ReadonlySet<string>;
   toggle: (key: string) => void;
   open: (x: Row) => void;
   add: (x: Row) => void;
@@ -49,9 +52,9 @@ export function Inventory({
   }, [pending]);
   return (
     <div className="inventory">
-      {visibleItems(sheet).map(({ item: x, depth, count }) => {
-        const key = bagKey(x.id),
-          closed = sheet.closed[key],
+      {visibleItems(sheet, expanded).map(({ item: x, depth, count }) => {
+        const worn = sheet.slots.find((slot) => slot.item === x.id),
+          closed = !expanded.has(x.id),
           Arrow = closed ? ChevronRight : ChevronDown;
         return (
           <div key={x.id}>
@@ -62,7 +65,11 @@ export function Inventory({
                   Math.min(depth, 6) +
                   "))",
               }}
-              className={"inventory-entry" + (x.container ? " bag" : "")}
+              className={
+                "inventory-entry" +
+                (x.container ? " bag" : "") +
+                (worn ? " equipped" : "")
+              }
             >
               {depth > 0 && <span className="branch" aria-hidden="true" />}
               <button
@@ -77,8 +84,11 @@ export function Inventory({
                 <span>
                   <span>{x.name}</span>
                   {x.catalogId && <CatalogMark />}
-                  {sheet.slots.some((slot) => slot.item === x.id) && (
-                    <small>Надето</small>
+                  {worn && (
+                    <small className="worn-mark">
+                      <Check aria-hidden />
+                      Надето · {worn.name}
+                    </small>
                   )}
                   {x.container && (
                     <small>{count ? "Внутри · " + count : "Пусто"}</small>
@@ -97,7 +107,7 @@ export function Inventory({
                   aria-label={(closed ? "Развернуть " : "Свернуть ") + x.name}
                   onClick={() => {
                     ask("");
-                    toggle(key);
+                    toggle(x.id);
                   }}
                 >
                   <Arrow />

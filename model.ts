@@ -112,7 +112,10 @@ export function effectStatus(s: Sheet, item: Row) {
     !s.attune.some((x) => x.item === item.id && x.checked)
   )
     return "Требуется настройка";
-  if (item.effectSwitch && !item.effectActive) return "Условие не выполнено";
+  if (item.effectSwitch && !item.effectActive)
+    return item.effectSwitch === "Капюшон поднят"
+      ? "Капюшон опущен"
+      : "Не выполнено · " + item.effectSwitch;
   return "";
 }
 export function gearBonuses(s: Sheet, target: string) {

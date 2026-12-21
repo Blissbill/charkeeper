@@ -56,7 +56,7 @@ export function releaseChildren(items: Row[], parent: Row) {
 export const bagKey = (id: string) => "bag-" + id;
 
 // Визуальный отступ ограничен, глубина дерева не ограничена размером экрана.
-export function visibleItems(s: Sheet) {
+export function visibleItems(s: Sheet, expanded?: ReadonlySet<string>) {
   const children = new Map<string, Row[]>();
   for (const x of s.items) {
     const key = x.parentId || "";
@@ -71,7 +71,7 @@ export function visibleItems(s: Sheet) {
     const { item, depth } = stack.pop()!;
     const kids = children.get(item.id) || [];
     result.push({ item, depth, count: kids.length });
-    if (!s.closed[bagKey(item.id)])
+    if (expanded ? expanded.has(item.id) : !s.closed[bagKey(item.id)])
       for (let i = kids.length - 1; i >= 0; i--)
         stack.push({ item: kids[i], depth: depth + 1 });
   }

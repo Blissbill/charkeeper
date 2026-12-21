@@ -89,7 +89,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 const library: [string, string, LucideIcon, RegExp?][] = [
-  ["Shield", "Щит", Shield, /щит/i],
+  ["Shield", "Щит", Shield, /(?:^|[^а-яё])щит/i],
   [
     "Shirt",
     "Одежда",

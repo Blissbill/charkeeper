@@ -910,3 +910,128 @@ nav button {
   min-width: 0;
   width: 100%;
 }
+.inventory-entry.equipped {
+  background: linear-gradient(90deg, #dceadaaa, #e6efe355);
+  box-shadow: inset 3px 0 #147462;
+}
+.inventory-name small.worn-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #fffaf0;
+  background: var(--green);
+  border-radius: 5px;
+  padding: 2px 6px;
+  margin: 2px 0 2px 7px;
+  font-size: 0.8em;
+  font-weight: 600;
+  line-height: 1.25;
+  vertical-align: middle;
+}
+.inventory-name .worn-mark svg {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  stroke-width: 3;
+}
+.equip-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.equip-actions select,
+.equip-actions b {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+}
+.equip-actions button {
+  min-height: 44px;
+}
+.equip-actions button:disabled {
+  opacity: 0.5;
+}
+.slot-toggle {
+  min-height: 44px;
+  gap: 6px;
+}
+@media (max-width: 480px) {
+  .inventory-name small.worn-mark {
+    display: flex;
+    width: fit-content;
+    margin-left: 0;
+  }
+}
+.slot .slot-label {
+  min-width: 0;
+  padding: 5px 0;
+}
+.slot .slot-note,
+.slot .slot-status {
+  display: block;
+  line-height: 1.28;
+  margin-top: 3px;
+  font-size: 0.86em;
+  font-weight: 400;
+  color: #194e42;
+  white-space: pre-line;
+}
+.slot .slot-note.inactive {
+  color: #706656;
+}
+.slot .slot-status {
+  font-weight: bold;
+  color: #88501f;
+}
+.slot strong {
+  white-space: nowrap;
+}
+.catalog .tune-tag {
+  font-size: 0.88em;
+  border-radius: 4px;
+  padding: 2px 6px;
+  background: #f8e6bf;
+  color: #764418;
+  border: 1px solid #d7b678;
+  font-weight: 600;
+  display: inline-block;
+}
+.catalog-result .tune-tag {
+  font-size: 0.95em;
+  margin-left: 6px;
+}
+.catalog label.tune-filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  margin: 0;
+  min-height: 44px;
+}
+.catalog .tune-filter input[type="checkbox"] {
+  width: 22px;
+  min-height: 22px;
+  margin: 0;
+}
+form textarea.wear-note-input {
+  min-height: 76px;
+}
+.slot:has(.slot-note) {
+  flex-wrap: wrap;
+  row-gap: 0;
+  padding-bottom: 7px;
+}
+.slot:has(.slot-note) .slot-label {
+  padding-bottom: 2px;
+}
+.slot .slot-note {
+  order: 2;
+  flex: 0 0 100%;
+  box-sizing: border-box;
+  padding-left: calc(2.5rem + 1vw);
+  margin-top: 0;
+}
+.slot b:empty {
+  display: none;
+}

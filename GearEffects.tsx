@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { wearInSlot, suggestSlot } from "./slots.ts";
 import {
   type Sheet,
   type Row,
@@ -98,33 +100,31 @@ export function EffectEditor({
         <Plus />
         Добавить эффект
       </button>
-      {!!effects.length && (
-        <>
-          <label>
-            <input
-              type="checkbox"
-              checked={!!item.needsAttunement}
-              onChange={(ev) => {
-                item.needsAttunement = ev.target.checked;
-                refresh();
-              }}
-            />
-            Требуется настройка
-          </label>
-          <label>
-            Условие активации
-            <input
-              placeholder="Например, поднят капюшон"
-              value={item.effectSwitch || ""}
-              onChange={(ev) => {
-                item.effectSwitch = ev.target.value;
-                item.effectActive = false;
-                refresh();
-              }}
-            />
-          </label>
-        </>
-      )}
+      <>
+        <label>
+          <input
+            type="checkbox"
+            checked={!!item.needsAttunement}
+            onChange={(ev) => {
+              item.needsAttunement = ev.target.checked;
+              refresh();
+            }}
+          />
+          Требуется настройка
+        </label>
+        <label>
+          Условие активации
+          <input
+            placeholder="Например, поднят капюшон"
+            value={item.effectSwitch || ""}
+            onChange={(ev) => {
+              item.effectSwitch = ev.target.value;
+              item.effectActive = false;
+              refresh();
+            }}
+          />
+        </label>
+      </>
     </details>
   );
 }
@@ -139,38 +139,71 @@ export function ItemControls({
   save: () => void;
 }) {
   const worn = sheet.slots.find((x) => x.item === item.id);
-  const slot = worn || find(sheet.slots, item.gearType);
+  const [choice, choose] = useState<string>();
+  const slot =
+    worn ||
+    (choice !== undefined
+      ? find(sheet.slots, choice)
+      : suggestSlot(sheet, item));
   const effects = skillEffects(item);
   const attuned = sheet.attune.find((x) => x.item === item.id);
-  const canEquip = slot && !["armor", "shield"].includes(slot.id);
-  if (!effects.length && !canEquip) return null;
   const reason = effectStatus(sheet, item);
   return (
     <div className="gear-effects">
-      {canEquip && (
+      <div className="equip-actions">
+        {worn ? (
+          <b>Надето · {worn.name}</b>
+        ) : (
+          <select
+            aria-label="Слот снаряжения"
+            value={slot?.id || ""}
+            onChange={(ev) => choose(ev.target.value)}
+          >
+            <option value="">Выберите слот</option>
+            {sheet.slots.map((x) => (
+              <option key={x.id} value={x.id}>
+                {x.name}
+                {x.item || (x.id === "shield" && sheet.hero.shield)
+                  ? " · занято"
+                  : ""}
+              </option>
+            ))}
+          </select>
+        )}
         <button
+          type="button"
           className="outline"
+          disabled={!slot}
           onClick={() => {
-            const old = find(sheet.items, slot.item);
+            if (!slot) return;
+            const old =
+              find(sheet.items, slot.item)?.name ||
+              (slot.id === "shield" && sheet.hero.shield ? "Обычный щит" : "");
             if (
               old &&
               !worn &&
-              !confirm(
-                "Заменить «" + old.name + "» в слоте «" + slot.name + "»?",
-              )
+              !confirm("Заменить «" + old + "» в слоте «" + slot.name + "»?")
             )
               return;
-            slot.item = worn ? "" : item.id;
+            wearInSlot(sheet, item.id, worn ? "" : slot.id);
             item.gearType = slot.id;
+            choose(slot.id);
             save();
           }}
         >
-          {worn ? "Снять" : "Надеть"} · {slot.name}
+          {worn ? "Снять" : "Надеть"}
         </button>
-      )}
-      {effects.length > 0 && (
+      </div>
+      {(effects.length > 0 ||
+        item.wearNote ||
+        item.needsAttunement ||
+        item.effectSwitch) && (
         <>
           <b>{reason || "Эффекты активны"}</b>
+          {item.wearNote && <div>{item.wearNote}</div>}
+          {item.needsAttunement && item.attunementHint && (
+            <small>{item.attunementHint}</small>
+          )}
           {effects.map((e, i) => (
             <div key={i}>
               {find(sheet.skills, e.skillId)?.name || "Навык удалён"} ·{" "}

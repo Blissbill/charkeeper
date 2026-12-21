@@ -1,3 +1,4 @@
+import { applyWearDefaults } from "./wear.ts";
 import { row, type Row } from "./model.ts";
 export type Entry = {
   id: string;
@@ -54,7 +55,7 @@ export function searchItems(
   return matches.sort((a, b) => score(a) - score(b));
 }
 export function catalogItem(x: Entry, quantity = 1, parentId = ""): Row {
-  return row(x.name, {
+  const result = row(x.name, {
     catalogId: x.id,
     source: "SRD 5.1 · " + x.en,
     quantity,
@@ -71,6 +72,8 @@ export function catalogItem(x: Entry, quantity = 1, parentId = ""): Row {
     originalEnglish: x.text,
     catalogLanguage: "ru",
   });
+  applyWearDefaults(result, x);
+  return result;
 }
 export function unpack(entries: Entry[], pack: Entry, parentId: string) {
   const byId = new Map(entries.map((x) => [x.id, x]));
@@ -111,6 +114,7 @@ export function translateRecords(rows: Row[], entries: Entry[]) {
   const byId = new Map(entries.map((x) => [x.id, x]));
   for (const r of rows) {
     const x = byId.get(r.catalogId);
+    if (x) applyWearDefaults(r, x);
     if (!x?.summary || r.catalogLanguage) continue;
     if (r.text === x.text) {
       r.text = x.summary;
@@ -123,9 +127,15 @@ export function translateRecords(rows: Row[], entries: Entry[]) {
 export async function localize<T extends { items: Row[]; weapons: Row[] }>(
   sheets: T[],
 ) {
+  for (const s of sheets)
+    for (const item of s.items) if (!item.catalogId) applyWearDefaults(item);
   const rows = sheets
     .flatMap((s) => [...s.items, ...s.weapons])
-    .filter((r) => r.catalogId && !r.catalogLanguage);
+    .filter(
+      (r) =>
+        r.catalogId &&
+        (!r.catalogLanguage || r.needsAttunement == null || r.wearNote == null),
+    );
   if (rows.length)
     try {
       translateRecords(rows, await loadCatalog());

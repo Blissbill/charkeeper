@@ -1,3 +1,4 @@
+import { needsAttunement, attunementHint } from "./wear.ts";
 import { ItemIcon } from "./ItemIcon.tsx";
 import { useEffect, useState, useRef } from "react";
 import {
@@ -34,6 +35,7 @@ export function Catalog({
     [error, setError] = useState(false),
     [query, search] = useState(""),
     [category, choose] = useState(""),
+    [tuning, tune] = useState(false),
     [rarity, filter] = useState(""),
     [limit, more] = useState(40),
     [current, select] = useState<Entry>(),
@@ -71,7 +73,9 @@ export function Catalog({
       </p>
     );
   if (!entries.length) return <p>Открываю каталог…</p>;
-  const found = searchItems(entries, query, category, rarity);
+  const found = searchItems(entries, query, category, rarity).filter(
+    (z) => !tuning || needsAttunement(z),
+  );
   const x = current;
   if (!x)
     return (
@@ -130,6 +134,17 @@ export function Catalog({
               ))}
           </select>
         </div>
+        <label className="tune-filter">
+          <input
+            type="checkbox"
+            checked={tuning}
+            onChange={(ev) => {
+              tune(ev.target.checked);
+              more(40);
+            }}
+          />
+          Только требующие настройки
+        </label>
         <div className="catalog-total">
           <small>
             Найдено · {found.length} из {entries.length}
@@ -139,6 +154,7 @@ export function Catalog({
               search("");
               choose("");
               filter("");
+              tune(false);
               more(40);
             }}
           >
@@ -158,6 +174,9 @@ export function Catalog({
                 <small>
                   {z.category} ·{" "}
                   {z.rarity || z.properties.split(" · ")[0] || z.en}
+                  {needsAttunement(z) && (
+                    <span className="tune-tag">Нужна настройка</span>
+                  )}
                 </small>
               </span>
               <ChevronRight />
@@ -183,7 +202,17 @@ export function Catalog({
       </button>
       <h2>{x.name}</h2>
       <small>{x.en} · SRD 5.1</small>
-      <p className="hint">{item.properties}</p>
+      <p className="hint">
+        {item.properties.replace(" · Требуется настройка", "")}
+      </p>
+      {x.rarity && (
+        <p className={item.needsAttunement ? "tune-tag" : "hint"}>
+          {item.needsAttunement
+            ? "Требуется настройка"
+            : "Настройка не требуется"}
+          {attunementHint(x) && " · " + attunementHint(x)}
+        </p>
+      )}
       {editing && <p>Запись добавится в черновик. Затем сохраните лист.</p>}
       <div className="paired">
         {!inside.length && (

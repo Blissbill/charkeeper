@@ -432,3 +432,109 @@ test("Условное преимущество требует вещи, нас�
   removeItem(s, item);
   assert.ok(!s.attune.includes(link));
 });
+
+import { ensureSlots, suggestSlot, wearInSlot } from "./slots.ts";
+test("Старый лист получает недостающие слоты без дублирования своих", () => {
+  const s = sample();
+  assert.equal(s.slots.length, 11);
+  const glove = row("Варежки");
+  s.items.push(glove);
+  s.slots = [
+    ...s.slots.slice(0, 2),
+    row("Кисти", { id: "hands", item: glove.id }),
+    row("Плечи", { id: "my-cloak" }),
+    row("Трофей", { id: "prize" }),
+  ];
+  const copy = read(serializeBackup(s)) as Sheet;
+  ensureSlots(copy.slots);
+  assert.equal(copy.slots.length, 12);
+  assert.equal(find(copy.slots, "hands")?.item, glove.id);
+  assert.equal(find(copy.slots, "my-cloak")?.position, "shoulders");
+  assert.equal(find(copy.slots, "prize")?.name, "Трофей");
+});
+test("Кольца занимают разные слоты, перемещение и снятие не оставляют дублей", () => {
+  const s = sample();
+  const a = row("Кольцо защиты"),
+    b = row("Кольцо тепла");
+  s.items.push(a, b);
+  assert.equal(suggestSlot(s, a)?.id, "ring1");
+  wearInSlot(s, a.id, "ring1");
+  assert.equal(suggestSlot(s, b)?.id, "ring2");
+  wearInSlot(s, b.id, "ring2");
+  const copy = read(serializeBackup(s)) as Sheet;
+  assert.equal(find(copy.slots, "ring2")?.item, b.id);
+  wearInSlot(copy, a.id, "ring2");
+  assert.equal(find(copy.slots, "ring1")?.item, "");
+  assert.equal(find(copy.slots, "ring2")?.item, a.id);
+  assert.ok(find(copy.items, b.id));
+  wearInSlot(copy, a.id, "");
+  assert.ok(!copy.slots.some((x) => x.item === a.id));
+});
+test("Смена слота щита снимает бонус КД", () => {
+  const s = sample(),
+    item = row("Щит", { shieldAC: 3 });
+  s.items.push(item);
+  const ac = defense(s).value;
+  wearInSlot(s, item.id, "shield");
+  assert.equal(defense(s).value, ac + 3);
+  wearInSlot(s, item.id, "hands");
+  assert.equal(defense(s).value, ac);
+  assert.equal(s.hero.shield, false);
+});
+
+test("Инвентарь открывается со свёрнутыми сумками независимо от старой копии", () => {
+  const s = sample();
+  const outer = row("Рюкзак", { container: true }),
+    inner = row("Мешок", { container: true, parentId: outer.id }),
+    gem = row("Камень", { parentId: inner.id });
+  s.items = [outer, inner, gem];
+  s.closed[bagKey(outer.id)] = false;
+  const open = new Set<string>();
+  assert.equal(visibleItems(s, open).length, 1);
+  open.add(outer.id);
+  assert.equal(visibleItems(s, open).length, 2);
+  open.add(inner.id);
+  assert.equal(visibleItems(s, open).length, 3);
+  assert.equal(visibleItems(s, new Set()).length, 1);
+});
+
+import { needsAttunement, attunementHint, applyWearDefaults } from "./wear.ts";
+test("Предметы с настройкой помечены в каталоге и переносят требование в инвентарь", () => {
+  assert.equal(catalog.filter(needsAttunement).length, 169);
+  for (const x of catalog) {
+    assert.equal(
+      catalogItem(x).needsAttunement,
+      /requires attunement/i.test(x.text),
+      x.id,
+    );
+    if (/requires attunement (by|outdoors)/i.test(x.text))
+      assert.ok(attunementHint(x), x.id);
+  }
+  const gloves = row("Воровские перчатки");
+  applyWearDefaults(gloves);
+  assert.ok(!gloves.needsAttunement);
+  assert.match(gloves.wearNote, /невидимы/);
+});
+test("Памятки и требования добавляются к существующей копии, сохраняя пользовательские настройки", () => {
+  const old = row("Плащ", {
+    catalogId: "cloak-of-elvenkind",
+    catalogLanguage: "ru",
+    text: "Своё описание",
+  });
+  translateRecords([old], catalog);
+  assert.ok(old.needsAttunement);
+  assert.match(old.wearNote, /помеха на Внимательность/);
+  assert.equal(old.text, "Своё описание");
+  old.needsAttunement = false;
+  old.wearNote = "";
+  old.skillEffects = [];
+  translateRecords([old], catalog);
+  assert.equal(old.wearNote, "");
+  assert.equal(old.needsAttunement, false);
+  assert.deepEqual(old.skillEffects, []);
+  const armor = catalogItem(
+    catalog.find((x) => x.id === "glamoured-studded-leather-armor")!,
+  );
+  assert.match(armor.wearNote, /Бонусным действием/);
+  assert.ok(!armor.needsAttunement);
+});
