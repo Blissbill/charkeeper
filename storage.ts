@@ -29,3 +29,11 @@ export function download(data: string, name: string) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 30000);
 }
+export function removeSheet(id: string) {
+  const settings = db.table("settings");
+  return db.transaction("rw", sheets, settings, async () => {
+    await sheets.delete(id);
+    if ((await settings.get("last"))?.value === id)
+      await settings.delete("last");
+  });
+}

@@ -643,3 +643,18 @@ export function upgradeInventory(s: Sheet) {
   }
   normalizeInventory(s.items);
 }
+export function exportName(
+  name: string,
+  kind: "Чаркипер" | "LSS" = "Чаркипер",
+) {
+  const clean = (name || "")
+    .replace(/[<>:"/\\|?*\x00-\x1f]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/\.+$/, "");
+  return (
+    (Array.from(clean).slice(0, 55).join("").trim() || "Персонаж") +
+    " - " +
+    kind
+  );
+}

@@ -1035,3 +1035,71 @@ form textarea.wear-note-input {
 .slot b:empty {
   display: none;
 }
+.character-list {
+  width: 100%;
+  text-align: left;
+  color: var(--ink, #302920);
+  overflow-wrap: anywhere;
+}
+.empty > .character-list {
+  width: min(100%, 480px);
+  min-width: 0;
+}
+.character-entry {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+  gap: 4px;
+  padding-inline: 4px;
+}
+.character-entry.current {
+  background: #e2eee3;
+  color: var(--green);
+  box-shadow: inset 3px 0 #147462;
+}
+.character-entry button,
+.save-before-delete {
+  min-height: 44px;
+}
+.character-open {
+  flex: 1;
+  min-width: 0;
+  gap: 8px;
+  text-align: left;
+}
+.character-open svg {
+  flex: none;
+}
+.character-trash {
+  flex: 0 0 44px;
+  justify-content: center;
+  color: #875449;
+}
+.character-trash:hover,
+.character-trash[aria-expanded="true"] {
+  background: #f4dfd4;
+  color: #8f2d1f;
+}
+.save-before-delete {
+  color: var(--green);
+  gap: 6px;
+  padding: 4px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .character-trash {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .character-entry:hover .character-trash,
+  .character-entry:focus-within .character-trash,
+  .character-trash[aria-expanded="true"] {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+@media (any-pointer: coarse) {
+  .character-trash {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}

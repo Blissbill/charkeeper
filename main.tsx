@@ -75,10 +75,18 @@ import {
   effectStatus,
   skillEffects,
 } from "./model.ts";
-import { read, serializeBackup, spell } from "./lss.ts";
+import { CharacterList, backup } from "./CharacterList.tsx";
+import { read, exportName, spell } from "./lss.ts";
 import { EffectEditor, ItemControls } from "./GearEffects.tsx";
 import { demo } from "./demo.ts";
-import { persist, all, set, setting, download } from "./storage.ts";
+import {
+  removeSheet,
+  persist,
+  all,
+  set,
+  setting,
+  download,
+} from "./storage.ts";
 const icons: Record<string, typeof Star> = {
   star: Star,
   cat: Cat,
@@ -366,16 +374,55 @@ function App() {
       {error} ×
     </button>
   );
+  function repeatImport() {
+    const { same, x } = modal;
+    return (
+      <>
+        <h2>Повторный импорт</h2>
+        <p>{same.hero.name} уже есть в библиотеке.</p>
+        <button className="primary" onClick={() => open(x)}>
+          Сохранить копией
+        </button>
+        <button
+          onClick={() => {
+            if (confirm("Заменить лист и все его правки?"))
+              open({ ...x, id: same.id });
+          }}
+        >
+          Заменить
+        </button>
+        <button onClick={close}>Отмена</button>
+      </>
+    );
+  }
+  async function removeCharacter(sheet: Sheet) {
+    await removeSheet(sheet.id);
+    setList((rows) => rows.filter((r) => r.id !== sheet.id));
+    select((current) => (current?.id === sheet.id ? undefined : current));
+    if (s?.id === sheet.id) {
+      before.current = undefined;
+      show(null);
+      requestAnimationFrame(() => scrollTo(0, 0));
+    }
+  }
+  const characters = (
+    <CharacterList
+      list={list}
+      current={s?.id}
+      open={open}
+      remove={removeCharacter}
+    />
+  );
   if (!s)
     return (
       <main className="empty">
         {picker}
         {banner}
         <BookMarked size={50} />
-        <h1>Лист персонажа</h1>
+        <h1>{list.length ? "Мои персонажи" : "Лист персонажа"}</h1>
         {ready && (
           <>
-            <p>D&D 5e · 2014</p>
+            {list.length ? characters : <p>D&D 5e · 2014</p>}
             {upload}
             <button onClick={() => open(demo())}>Открыть пример</button>
             <small>
@@ -388,7 +435,7 @@ function App() {
         )}
         {modal && (
           <Panel close={close}>
-            <h2>{modal.name}</h2>
+            {modal.kind === "repeat" ? repeatImport() : <h2>{modal.name}</h2>}
           </Panel>
         )}
       </main>
@@ -900,7 +947,7 @@ function App() {
     </button>
   );
   function panel() {
-    const { kind: k, r, d, res, detail, same, x } = modal;
+    const { kind: k, r, d, res, detail } = modal;
     if (k === "catalog")
       return (
         <Catalog
@@ -1099,25 +1146,7 @@ function App() {
         </>
       );
     if (k === "message") return <h2>{modal.name}</h2>;
-    if (k === "repeat")
-      return (
-        <>
-          <h2>Повторный импорт</h2>
-          <p>{same.hero.name} уже есть в библиотеке.</p>
-          <button className="primary" onClick={() => open(x)}>
-            Сохранить копией
-          </button>
-          <button
-            onClick={() => {
-              if (confirm("Заменить лист и все его правки?"))
-                open({ ...x, id: same.id });
-            }}
-          >
-            Заменить
-          </button>
-          <button onClick={close}>Отмена</button>
-        </>
-      );
+    if (k === "repeat") return repeatImport();
     if (k === "filter")
       return (
         <>
@@ -1141,12 +1170,7 @@ function App() {
         <>
           <h2>Мои персонажи</h2>
           <OfflineStatus />
-          {list.map((a) => (
-            <button key={a.id} onClick={() => open(a)}>
-              {a.id === s!.id && <Check />}
-              {a.hero.name} · {a.hero.level} ур.
-            </button>
-          ))}
+          {characters}
           {upload}
           <button onClick={() => open(demo())}>Открыть пример</button>
           <h3>Размер текста</h3>
@@ -1165,11 +1189,13 @@ function App() {
             ))}
           </div>
           <h3>Скачать</h3>
-          <button onClick={() => download(serializeBackup(s!), "Лист-копия")}>
-            Резервная копия с правками
-          </button>
-          <button onClick={() => download(s!.original, "LSS")}>
-            Исходный LSS
+          <button onClick={() => backup(s!)}>Резервная копия с правками</button>
+          <button
+            onClick={() =>
+              download(s!.original, exportName(s!.hero.name, "LSS"))
+            }
+          >
+            Исходный LSS без правок
           </button>
         </>
       );

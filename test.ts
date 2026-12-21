@@ -538,3 +538,9 @@ test("Памятки и требования добавляются к суще�
   assert.match(armor.wearNote, /Бонусным действием/);
   assert.ok(!armor.needsAttunement);
 });
+import { exportName } from "./lss.ts";
+test("Имена файлов копии персонажа и исходного LSS", () => {
+  assert.equal(exportName("  Лира  "), "Лира - Чаркипер");
+  assert.equal(exportName("Лира: / Звезда?", "LSS"), "Лира Звезда - LSS");
+  assert.equal(exportName("..."), "Персонаж - Чаркипер");
+});
