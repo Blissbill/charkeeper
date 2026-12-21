@@ -1,0 +1,13 @@
+Каталог снаряжения SRD 5.1 · 2014
+
+This work includes material taken from the System Reference Document 5.1 (“SRD 5.1”) by Wizards of the Coast LLC and available at https://dnd.wizards.com/resources/systems-reference-document. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License available at https://creativecommons.org/licenses/by/4.0/legalcode.
+
+English data: 5e-bits/5e-database, src/2014/en, 5e-SRD-Equipment.json and 5e-SRD-Magic-Items.json
+https://github.com/5e-bits/5e-database
+See 5e-bits-LICENSE.txt and OGL.txt.
+
+Русские описания части снаряжения взяты из перевода SRD 5.1 сообщества «Киборги и Чародеи».
+https://github.com/palikhov/srd-dnd-5e-ru/blob/main/docs/adventuring/equipment/adventuring_gear.md
+Организатор: Антон Палихов (Palant). Участники перевода: Featona, Damir, Mongo, HellFell, xattttta. Редактор: Featona. Подготовка Markdown: Дмитрий Федоров (Depressa), Антон Палихов.
+Тексты сокращены, разметка адаптирована. Названия, краткие памятки, свойства и категории частично переведены и переработаны для этого приложения.
+The SRD item data, translations and rules text in items-2014.json are designated Open Game Content under OGL 1.0a. The application code is separate.
