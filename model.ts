@@ -90,12 +90,57 @@ export function calc(s: Sheet, expr: unknown) {
     .match(/[+-]?\d+/g)!
     .reduce((a, b) => a + Number(b), 0);
 }
+export type SkillEffect = {
+  skillId: string;
+  type: "bonus" | "adv" | "dis";
+  value?: number;
+  note?: string;
+};
+export function skillEffects(item: Row): SkillEffect[] {
+  return Array.isArray(item.skillEffects)
+    ? item.skillEffects.filter(
+        (e) =>
+          typeof e?.skillId === "string" &&
+          ["bonus", "adv", "dis"].includes(e.type),
+      )
+    : [];
+}
+export function effectStatus(s: Sheet, item: Row) {
+  if (!s.slots.some((slot) => slot.item === item.id)) return "Предмет не надет";
+  if (
+    item.needsAttunement &&
+    !s.attune.some((x) => x.item === item.id && x.checked)
+  )
+    return "Требуется настройка";
+  if (item.effectSwitch && !item.effectActive) return "Условие не выполнено";
+  return "";
+}
+export function gearBonuses(s: Sheet, target: string) {
+  if (!target.startsWith("skill.")) return [];
+  const list = [];
+  const seen = new Set<string>();
+  for (const slot of s.slots) {
+    if (!slot.item || seen.has(slot.item)) continue;
+    seen.add(slot.item);
+    const item = find(s.items, slot.item);
+    if (!item || effectStatus(s, item)) continue;
+    for (const e of skillEffects(item)) {
+      if (target !== "skill." + e.skillId) continue;
+      list.push({
+        target,
+        label: item.name + (e.note ? " · " + e.note : ""),
+        expr: e.type === "bonus" ? (e.value ?? 0) : e.type,
+      });
+    }
+  }
+  return list;
+}
 export function bonus(s: Sheet, target: string) {
   let total = 0,
     adv = "",
     dis = "",
     parts: string[] = [];
-  for (const b of s.bonuses.filter(
+  for (const b of [...s.bonuses, ...gearBonuses(s, target)].filter(
     (b) =>
       b?.target === target &&
       b.enabled !== false &&

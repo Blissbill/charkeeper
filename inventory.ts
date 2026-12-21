@@ -87,5 +87,6 @@ export function removeItem(sheet: Sheet, item: Row) {
     slot.item = "";
     if (slot.id === "shield") sheet.hero.shield = false;
   }
+  sheet.attune = sheet.attune.filter((x) => x.item !== item.id);
   sheet.items.splice(index, 1);
 }

@@ -71,8 +71,11 @@ import {
   move,
   remaining,
   bonus,
+  effectStatus,
+  skillEffects,
 } from "./model.ts";
 import { read, serializeBackup, spell } from "./lss.ts";
+import { EffectEditor, ItemControls } from "./GearEffects.tsx";
 import { demo } from "./demo.ts";
 import { persist, all, set, setting, download } from "./storage.ts";
 const icons: Record<string, typeof Star> = {
@@ -700,13 +703,17 @@ function App() {
                   : view(
                       "slots",
                       r,
-                      "Не надет. Выберите предмет в режиме изменения.",
+                      "Другой предмет можно выбрать через «Изменить».",
                     )
           }
         >
-          <I
-            className={r.id === "shield" && ac.hasShield ? "worn-shield" : ""}
-          />
+          {a && !armor && r.id !== "shield" ? (
+            <ItemIcon item={a} />
+          ) : (
+            <I
+              className={r.id === "shield" && ac.hasShield ? "worn-shield" : ""}
+            />
+          )}
           <span>
             {a ? (
               <>
@@ -719,7 +726,17 @@ function App() {
           </span>
           {a ? (
             <>
-              <b>{r.id === "shield" ? sign(ac.shieldValue) : a.magic}</b>
+              <b>
+                {r.id === "shield" ? (
+                  sign(ac.shieldValue)
+                ) : skillEffects(a).length ? (
+                  <span title={effectStatus(s, a) || "Эффекты активны"}>
+                    {effectStatus(s, a) ? "○" : "●"}
+                  </span>
+                ) : (
+                  a.magic
+                )}
+              </b>
               {armor && <strong>КД {ac.display}</strong>}
             </>
           ) : r.id === "shield" && ac.hasShield ? (
@@ -1248,6 +1265,28 @@ function App() {
                 </div>
               ))}
           </dl>
+          {k === "slots" &&
+            !r.item &&
+            !["armor", "shield"].includes(r.id) &&
+            s!.items
+              .filter(
+                (x) =>
+                  x.gearType === r.id && !s!.slots.some((t) => t.item === x.id),
+              )
+              .map((x) => (
+                <button
+                  key={x.id}
+                  className="outline"
+                  onClick={() => {
+                    r.item = x.id;
+                    save();
+                    close();
+                  }}
+                >
+                  <ItemIcon item={x} />
+                  Надеть · {x.name}
+                </button>
+              ))}
           {k === "items" && a.container && (
             <>
               <h3>Содержимое · {contents.length}</h3>
@@ -1268,6 +1307,16 @@ function App() {
                 Добавить внутрь
               </button>
             </>
+          )}
+          {k === "items" && (
+            <ItemControls
+              item={a}
+              sheet={s!}
+              save={() => {
+                save();
+                show({ ...modal, d: structuredClone(r) });
+              }}
+            />
           )}
           {detail && <p className="hint">{detail}</p>}
           {a.summary && <p className="hint">{a.summary}</p>}
@@ -1376,24 +1425,16 @@ function App() {
     }
     const gearSlot = k === "slots" && ["shield", "armor"].includes(r.id);
     const worn =
-      k === "items"
-        ? s!.slots.find(
-            (x) => ["shield", "armor"].includes(x.id) && x.item === r.id,
-          )?.id
-        : undefined;
+      k === "items" ? s!.slots.find((x) => x.item === r.id)?.id : undefined;
     const gearType = worn || d.gearType;
     const wear = modal.wear ?? !!worn;
     const currentItem = gearType ? equipped(s!, gearType) : undefined;
     function applyWear(target: Sheet) {
-      if (
-        k !== "items" ||
-        !["armor", "shield"].includes(gearType) ||
-        (!worn && !wear)
-      )
+      if (k !== "items" || !find(target.slots, gearType) || (!worn && !wear))
         return;
       const id = wear ? d.id : "";
       if (gearType === "shield") selectShield(target, id);
-      else find(target.slots, "armor")!.item = id;
+      else find(target.slots, gearType)!.item = id;
     }
     const preview = () => {
       const draft = {
@@ -1513,6 +1554,17 @@ function App() {
             gearType: d.id,
           });
       }
+      if (k === "slots" && !gearSlot && d.item) {
+        const selected = find(s!.items, d.item);
+        if (selected) selected.gearType = d.id;
+      }
+      if (k === "items") {
+        const link = s!.attune.find((x) => x.item === r.id);
+        if (link) {
+          link.name = d.name;
+          if (!d.needsAttunement) link.checked = false;
+        }
+      }
       if (k === "spells" && d.name !== a.name) d.customName = d.name;
       if (k === "groups") d.custom = true;
       if (k === "items" && gearType) {
@@ -1600,6 +1652,9 @@ function App() {
         if (modal.to) affected.forEach((a) => (a.group = modal.to));
         else s!.abilities = s!.abilities.filter((a) => a.group !== r.id);
       }
+      if (k === "slots")
+        for (const item of s!.items)
+          if (item.gearType === r.id) item.gearType = "";
       if (k === "items") removeItem(s!, r);
       else array(k).splice(array(k).indexOf(r), 1);
       save();
@@ -1731,9 +1786,9 @@ function App() {
               choices(
                 s!.items.filter(
                   (x) =>
-                    !gearSlot ||
-                    x.id !==
-                      equipped(s!, r.id === "shield" ? "armor" : "shield")?.id,
+                    !s!.slots.some(
+                      (other) => other.id !== r.id && other.item === x.id,
+                    ),
                 ),
               ),
             )}
@@ -1825,12 +1880,9 @@ function App() {
               </small>
             )}
             {worn ? (
-              <p>Надето · {worn === "armor" ? "Доспех" : "Щит"}</p>
+              <p>Надето · {find(s!.slots, worn)?.name}</p>
             ) : (
-              input("gearType", "Тип снаряжения", {
-                armor: "Доспех",
-                shield: "Щит",
-              })
+              input("gearType", "Тип снаряжения", choices(s!.slots))
             )}
             <EquipmentFields
               item={d}
@@ -1859,10 +1911,13 @@ function App() {
                     инвентаре.
                   </small>
                 )}
-                {(worn || wear) && preview()}
+                {(worn || wear) &&
+                  ["armor", "shield"].includes(gearType) &&
+                  preview()}
               </>
             )}
             {input("properties", "Свойства")}
+            <EffectEditor item={d} sheet={s!} refresh={refresh} />
             {input("magic", "Магический бонус (пометка)")}
           </>
         )}

@@ -376,3 +376,59 @@ test("Копия листа имеет нейтральное имя и пров
     read(JSON.stringify({ version: 1, format: "legacy", sheet: {} })),
   );
 });
+
+test("Эффекты связаны с надетой вещью и не удваиваются при повторной ссылке", () => {
+  const s = sample();
+  const first = find(s.skills, "stealth")!,
+    second = find(s.skills, "sleight of hand")!;
+  const before = [first, second].map((x) => check(s, x).value);
+  const item = row("Перчатки", {
+    skillEffects: [first, second].map((x) => ({
+      skillId: x.id,
+      type: "bonus",
+      value: 5,
+    })),
+  });
+  s.items.push(item);
+  const slot = row("Руки", { item: item.id });
+  s.slots.push(slot, row("Дубль", { item: item.id }));
+  for (const [i, x] of [first, second].entries()) {
+    assert.equal(check(s, x).value, before[i] + 5);
+    assert.match(check(s, x).detail, /Перчатки \+5/);
+  }
+  const copy = read(serializeBackup(s)) as Sheet;
+  assert.equal(check(copy, first).value, before[0] + 5);
+  removeItem(s, item);
+  assert.equal(check(s, first).value, before[0]);
+  assert.equal(slot.item, "");
+});
+test("Условное преимущество требует вещи, настройки и активации", () => {
+  const s = sample(),
+    skill = find(s.skills, "stealth")!;
+  s.bonuses = [];
+  const item = row("Накидка", {
+    needsAttunement: true,
+    effectSwitch: "Капюшон",
+    skillEffects: [
+      { skillId: skill.id, type: "adv", note: "при попытке спрятаться" },
+    ],
+  });
+  s.items.push(item);
+  const slot = row("Плечи", { item: item.id }),
+    link = row(item.name, { item: item.id, checked: false });
+  s.slots.push(slot);
+  s.attune.push(link);
+  const advantage = () => check(s, skill).adv;
+  assert.ok(!advantage());
+  item.effectActive = true;
+  assert.ok(!advantage());
+  link.checked = true;
+  assert.match(advantage(), /Накидка · при попытке спрятаться/);
+  item.effectActive = false;
+  assert.ok(!advantage());
+  item.effectActive = true;
+  slot.item = "";
+  assert.ok(!advantage());
+  removeItem(s, item);
+  assert.ok(!s.attune.includes(link));
+});
