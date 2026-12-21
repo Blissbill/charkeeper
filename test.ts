@@ -544,7 +544,15 @@ test("Имена файлов копии персонажа и исходног�
   assert.equal(exportName("Лира: / Звезда?", "LSS"), "Лира Звезда - LSS");
   assert.equal(exportName("..."), "Персонаж - Чаркипер");
 });
-import { balanceInCopper, formatGold, walletRows } from "./wallet.ts";
+import {
+  balanceInUnits,
+  formatGold as gold,
+  walletRows,
+  defaultMode,
+} from "./wallet.ts";
+const balanceInCopper = (coins: Sheet["coins"]) =>
+  balanceInUnits(coins, "standard");
+const formatGold = (total: number | null) => gold(total, "standard");
 test("Баланс суммирует пять номиналов без обмена и потери меди", () => {
   const s = sample({
     coins: {
@@ -575,4 +583,44 @@ test("Кошелёк открывает неполный набор монет �
   assert.equal(balanceInCopper(rows), null);
   assert.equal(c.quantity, "12");
   assert.equal(gp.note, "Клад");
+});
+
+test("По умолчанию тысяча серебряных равна одной золотой, остальные монеты остаются в листе", () => {
+  const s = sample({
+    coins: {
+      pp: { value: 1 },
+      gp: { value: 2 },
+      sp: { value: 1 },
+      cp: { value: 5 },
+    },
+  });
+  const amount = (n: number) =>
+    gold(
+      balanceInUnits([row("Серебро", { id: "sp", quantity: n })], defaultMode),
+      defaultMode,
+    );
+  assert.equal(amount(1), "0,001");
+  assert.equal(amount(1000), "1");
+  assert.equal(amount(999), "0,999");
+  assert.equal(amount(1250), "1,25");
+  assert.equal(
+    gold(balanceInUnits(s.coins, defaultMode), defaultMode),
+    "2,001",
+  );
+  s.currencyMode = "standard";
+  const copy = read(serializeBackup(s)) as Sheet;
+  assert.equal(copy.currencyMode, "standard");
+  assert.deepEqual(copy.coins, s.coins);
+  assert.equal(
+    gold(balanceInUnits(copy.coins, copy.currencyMode!), copy.currencyMode!),
+    "12,15",
+  );
+});
+import { changeHealth } from "./health.ts";
+test("Damage consumes temporary HP first, healing preserves them", () => {
+  const full = { hp: 45, max: 45, temp: 8 };
+  assert.deepEqual(changeHealth(full, -3), { ...full, temp: 5 });
+  assert.deepEqual(changeHealth(full, -12), { hp: 41, max: 45, temp: 0 });
+  assert.deepEqual(changeHealth(full, -80), { hp: 0, max: 45, temp: 0 });
+  assert.deepEqual(changeHealth({ ...full, hp: 40 }, 12), full);
 });

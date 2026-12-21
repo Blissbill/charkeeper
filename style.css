@@ -217,25 +217,6 @@ nav svg {
 .summary small {
   font-size: max(0.875rem, 1.28vw);
 }
-meter {
-  display: block;
-  appearance: none;
-  width: 12vw;
-  height: 7px;
-  background: #416959;
-  border: 0;
-  border-radius: 9px;
-  margin-top: 3px;
-}
-meter::-webkit-meter-bar {
-  background: transparent;
-  border: 0;
-  height: 7px;
-}
-meter::-webkit-meter-optimum-value {
-  background: #74efbd;
-  border-radius: 9px;
-}
 .grid {
   display: grid;
   grid-template-columns: 29% 30% 41%;

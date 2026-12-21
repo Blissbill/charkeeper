@@ -18,6 +18,7 @@ export type Sheet = {
   spells: Row[];
   cards: any[];
   coins: Row[];
+  currencyMode?: "silver1000" | "standard";
   attune: Row[];
   bonuses: any[];
   closed: Record<string, boolean>;

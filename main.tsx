@@ -1,3 +1,5 @@
+import { HealthButton, HealthPanel } from "./HealthPanel.tsx";
+import { coinRate, defaultMode } from "./wallet.ts";
 import { Balance, Wallet } from "./WalletPanel.tsx";
 import { ItemIcon, ItemPicker } from "./ItemIcon.tsx";
 import { Catalog } from "./CatalogView.tsx";
@@ -14,7 +16,6 @@ import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import Markdown from "react-markdown";
 import {
-  Heart,
   Shield,
   Zap,
   Footprints,
@@ -948,7 +949,6 @@ function App() {
   const spells = s.spells.map((r) => spell(s, r)).filter(match);
   const magic = mod(s, h.base) + Number(h.pb);
   const stats = [
-    ["Здоровье", Heart, h.hp + "/" + h.max + (+h.temp ? " +" + h.temp : "")],
     ["КД", Shield, ac.display],
     [
       "Инициатива",
@@ -1016,18 +1016,39 @@ function App() {
           }}
         />
       );
+    if (k === "health")
+      return (
+        <HealthPanel
+          hero={h}
+          edit={edit}
+          close={close}
+          apply={async (value) => {
+            modal.busy = true;
+            try {
+              if (edit) setDirty(true);
+              else await persist({ ...s!, hero: { ...h, ...value } });
+              Object.assign(h, value);
+              show(null);
+            } finally {
+              modal.busy = false;
+            }
+          }}
+        />
+      );
     if (k === "wallet")
       return (
         <Wallet
           coins={s!.coins}
+          currencyMode={s!.currencyMode}
           edit={edit}
           close={close}
-          apply={async (coins) => {
+          apply={async (coins, currencyMode) => {
             modal.busy = true;
             try {
               if (edit) setDirty(true);
-              else await persist({ ...s!, coins });
+              else await persist({ ...s!, coins, currencyMode });
               s!.coins = coins;
+              s!.currencyMode = currencyMode;
               show(null);
             } finally {
               modal.busy = false;
@@ -2275,23 +2296,27 @@ function App() {
         </div>
       )}
       <div className="summary">
+        <HealthButton hero={h} open={() => show({ kind: "health" })} />
         {stats.map(([t, I, n], i) => (
           <button
             key={t}
-            className={i === 1 && ac.hasShield ? "shield-active" : ""}
+            className={i === 0 && ac.hasShield ? "shield-active" : ""}
             onClick={() =>
-              i === 1 ? show({ kind: "defense" }) : view("hero", h)
+              i === 0 ? show({ kind: "defense" }) : view("hero", h)
             }
           >
-            <I aria-label={i === 1 && ac.hasShield ? "Щит надет" : undefined} />
+            <I aria-label={i === 0 && ac.hasShield ? "Щит надет" : undefined} />
             <div>
               <small>{t}</small>
               <b>{n}</b>
-              {!i && <meter min="0" max={+h.max || 1} value={+h.hp} />}
             </div>
           </button>
         ))}
-        <Balance coins={s.coins} open={() => show({ kind: "wallet" })} />
+        <Balance
+          coins={s.coins}
+          currencyMode={s.currencyMode}
+          open={() => show({ kind: "wallet" })}
+        />
         <button
           className="inspiration"
           onClick={() =>
@@ -2453,7 +2478,13 @@ function App() {
                 {section(
                   "cash",
                   "Монеты",
-                  s.coins.map((r) => line("coins", r, r.quantity)),
+                  s.coins
+                    .filter(
+                      (r) =>
+                        coinRate(r.id, s.currencyMode ?? defaultMode) ||
+                        Number(r.quantity) !== 0,
+                    )
+                    .map((r) => line("coins", r, r.quantity)),
                 )}
                 {section(
                   "tune",

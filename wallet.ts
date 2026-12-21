@@ -1,4 +1,4 @@
-import type { Row } from "./model.ts";
+import type { Sheet, Row } from "./model.ts";
 
 export const denominations = [
   { id: "pp", name: "Платиновые", rate: 1000, unit: "пм" },
@@ -7,6 +7,13 @@ export const denominations = [
   { id: "sp", name: "Серебряные", rate: 10, unit: "см" },
   { id: "cp", name: "Медные", rate: 1, unit: "мм" },
 ] as const;
+
+export type CurrencyMode = NonNullable<Sheet["currencyMode"]>;
+export const defaultMode: CurrencyMode = "silver1000";
+export function coinRate(id: string, mode: CurrencyMode) {
+  if (mode === "standard") return denominations.find((d) => d.id === id)?.rate;
+  return id === "gp" ? 1000 : id === "sp" ? 1 : undefined;
+}
 
 export function walletRows(coins: Row[]) {
   const rows = denominations.map(({ id, name }) => {
@@ -24,10 +31,10 @@ export function walletRows(coins: Row[]) {
   ];
 }
 
-export function balanceInCopper(coins: Row[]) {
+export function balanceInUnits(coins: Row[], mode: CurrencyMode) {
   let total = 0;
   for (const c of coins) {
-    const rate = denominations.find((d) => d.id === c.id)?.rate;
+    const rate = coinRate(c.id, mode);
     if (!rate) continue;
     const n = Number(c.quantity ?? 0);
     if (!Number.isSafeInteger(n) || n < 0) return null;
@@ -37,9 +44,12 @@ export function balanceInCopper(coins: Row[]) {
   return total;
 }
 
-export function formatGold(total: number | null) {
+export function formatGold(total: number | null, mode: CurrencyMode) {
   if (total == null) return "—";
-  const whole = Math.floor(total / 100).toLocaleString("ru-RU");
-  const fraction = total % 100;
-  return fraction ? whole + "," + String(fraction).padStart(2, "0") : whole;
+  const scale = mode === "standard" ? 100 : 1000;
+  const whole = Math.floor(total / scale).toLocaleString("ru-RU");
+  const fraction = String(total % scale)
+    .padStart(mode === "standard" ? 2 : 3, "0")
+    .replace(/0+$/, "");
+  return fraction ? whole + "," + fraction : whole;
 }
