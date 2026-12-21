@@ -1103,3 +1103,195 @@ form textarea.wear-note-input {
     pointer-events: auto;
   }
 }
+.summary .balance div {
+  min-width: 0;
+}
+.summary .balance b {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.summary .balance b.sum-medium {
+  font-size: clamp(1rem, 1.85vw, 1.48rem);
+}
+.summary .balance b.sum-long {
+  font-size: 1rem;
+}
+.summary .balance:has(.sum-medium, .sum-long) svg {
+  display: none;
+}
+.row.passive-perception {
+  margin-top: 8px;
+  min-height: 44px;
+  padding: 6px 9px;
+  gap: 8px;
+  background: #e6eadc;
+  color: var(--green);
+  border: 1px solid #c6c8ae;
+  border-radius: 5px;
+}
+.passive-perception span {
+  font-size: 0.92em;
+}
+.passive-perception svg {
+  flex: none;
+}
+.wallet-total,
+.wallet-total span,
+.coin-line,
+.coin-line label,
+.coin-line > div {
+  display: flex;
+  align-items: center;
+}
+.wallet-total,
+.coin-line {
+  justify-content: space-between;
+  gap: 8px;
+}
+.wallet-total {
+  background: var(--green);
+  border-radius: 7px;
+  padding: 12px 15px;
+  color: #fffbef;
+  margin-bottom: 8px;
+}
+.wallet-total span {
+  gap: 8px;
+  color: #ffda79;
+}
+.wallet-total strong {
+  font-size: 1.42em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.wallet > small,
+.coin-line small {
+  display: block;
+  color: #615b50;
+  line-height: 1.3;
+}
+.wallet > small {
+  margin-bottom: 10px;
+}
+.coin-line {
+  border-bottom: 1px solid var(--line);
+  padding: 9px 0;
+}
+.coin-line label {
+  margin: 0;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+.token {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid #0003;
+  box-shadow:
+    inset 0 0 0 2px #fff6,
+    inset 0 0 0 3px #0002;
+  font:
+    bold 13px "PT Serif",
+    serif;
+  color: #382d1a;
+}
+.token-pp {
+  background: #c9dfe0;
+}
+.token-gp {
+  background: #f4cd70;
+}
+.token-ep {
+  background: #ddd5a2;
+}
+.token-sp {
+  background: #d5d5d3;
+}
+.token-cp {
+  background: #e5ad87;
+}
+.coin-line > div {
+  width: 48%;
+  min-width: 160px;
+  gap: 4px;
+}
+.coin-line button {
+  justify-content: center;
+  flex: 0 0 44px;
+  min-height: 44px;
+  border: 1px solid #cbbfa6;
+  border-radius: 6px;
+  color: var(--green);
+  background: #fffaf0;
+}
+.coin-line input:not([hidden]) {
+  min-width: 0;
+  text-align: center;
+  appearance: textfield;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.coin-line input::-webkit-inner-spin-button,
+.coin-line input::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+@media (max-width: 500px) {
+  .coin-line {
+    flex-wrap: wrap;
+  }
+  .coin-line label {
+    min-width: 128px;
+    font-size: 0.95rem;
+    gap: 6px;
+  }
+  .coin-line > div {
+    flex: 1;
+  }
+  .coin-line .token {
+    width: 28px;
+    height: 28px;
+    font-size: 12px;
+  }
+  .wallet-total {
+    flex-wrap: wrap;
+  }
+}
+@media (min-width: 701px) and (max-width: 980px) {
+  .summary {
+    grid-template-columns: 1.13fr 0.65fr 1.05fr 1fr 1.03fr 1.18fr 1.16fr;
+  }
+  .summary small {
+    font-size: min(0.875rem, 1.95vw);
+  }
+  .summary b:not(.sum-medium, .sum-long) {
+    font-size: min(1.55rem, 3.8vw);
+  }
+  .summary .balance b.sum-medium {
+    font-size: min(1.18rem, 2.4vw);
+  }
+}
+@media (min-width: 981px) and (max-width: 1399px) {
+  .summary small {
+    font-size: min(0.875rem, 1.44vw);
+  }
+  .large .summary small {
+    font-size: min(0.875rem, 1.72vw);
+  }
+}
+@media (max-width: 700px) {
+  .summary .inspiration:before {
+    display: none;
+  }
+  .summary small {
+    font-size: min(0.875rem, 4.35vw);
+  }
+  .summary .balance b:not(.sum-medium, .sum-long) {
+    font-size: min(1.55rem, 7.1vw);
+  }
+}

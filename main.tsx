@@ -1,3 +1,4 @@
+import { Balance, Wallet } from "./WalletPanel.tsx";
 import { ItemIcon, ItemPicker } from "./ItemIcon.tsx";
 import { Catalog } from "./CatalogView.tsx";
 import { DefenseDetails, EquipmentFields, ShieldSelect } from "./Defense.tsx";
@@ -676,6 +677,27 @@ function App() {
             )
           : null;
       })}
+      <button
+        className="row passive-perception"
+        disabled={!per}
+        onClick={() =>
+          per &&
+          view(
+            "skills",
+            per,
+            "Пассивная Внимательность · 10 " +
+              sign(check(s, per).value) +
+              " = " +
+              passive +
+              "\n" +
+              check(s, per).detail,
+          )
+        }
+      >
+        <Eye aria-hidden />
+        <span>Пассивная Внимательность</span>
+        <b>{isFinite(+passive) ? passive : "—"}</b>
+      </button>
     </>,
     <>
       {add("skills")}
@@ -937,7 +959,6 @@ function App() {
     ],
     ["Скорость", Footprints, h.speed ? h.speed + " фт." : "—"],
     ["Мастерство", Star, sign(+h.pb)],
-    ["Пасс. внимание", Eye, isFinite(+passive) ? passive : "—"],
   ] as const;
   const catalogButton = (
     <button className="catalog-open" onClick={() => show({ kind: "catalog" })}>
@@ -992,6 +1013,25 @@ function App() {
           editBase={() => {
             view("hero", h);
             show((m: any) => ({ ...m, quick: !edit }));
+          }}
+        />
+      );
+    if (k === "wallet")
+      return (
+        <Wallet
+          coins={s!.coins}
+          edit={edit}
+          close={close}
+          apply={async (coins) => {
+            modal.busy = true;
+            try {
+              if (edit) setDirty(true);
+              else await persist({ ...s!, coins });
+              s!.coins = coins;
+              show(null);
+            } finally {
+              modal.busy = false;
+            }
           }}
         />
       );
@@ -2251,6 +2291,7 @@ function App() {
             </div>
           </button>
         ))}
+        <Balance coins={s.coins} open={() => show({ kind: "wallet" })} />
         <button
           className="inspiration"
           onClick={() =>

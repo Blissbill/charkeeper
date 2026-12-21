@@ -544,3 +544,35 @@ test("Имена файлов копии персонажа и исходног�
   assert.equal(exportName("Лира: / Звезда?", "LSS"), "Лира Звезда - LSS");
   assert.equal(exportName("..."), "Персонаж - Чаркипер");
 });
+import { balanceInCopper, formatGold, walletRows } from "./wallet.ts";
+test("Баланс суммирует пять номиналов без обмена и потери меди", () => {
+  const s = sample({
+    coins: {
+      pp: { value: 1 },
+      gp: { value: 3 },
+      ep: { value: 1 },
+      sp: { value: 2 },
+      cp: { value: 1 },
+    },
+  });
+  const original = structuredClone(s.coins);
+  assert.equal(balanceInCopper(s.coins), 1371);
+  assert.equal(formatGold(balanceInCopper(s.coins)), "13,71");
+  assert.deepEqual(s.coins, original);
+  assert.equal(formatGold(1), "0,01");
+  assert.equal(formatGold(100), "1");
+  assert.equal(formatGold(0), "0");
+});
+test("Кошелёк открывает неполный набор монет и не считает неверную сумму", () => {
+  const c = row("Золотые", { id: "gp", quantity: "12", note: "Клад" });
+  const rows = walletRows([c]);
+  assert.equal(rows.length, 5);
+  assert.equal(balanceInCopper(rows), 1200);
+  const gp = find(rows, "gp")!;
+  gp.quantity = -1;
+  assert.equal(balanceInCopper(rows), null);
+  gp.quantity = 1.5;
+  assert.equal(balanceInCopper(rows), null);
+  assert.equal(c.quantity, "12");
+  assert.equal(gp.note, "Клад");
+});

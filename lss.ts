@@ -1,3 +1,4 @@
+import { denominations } from "./wallet.ts";
 import { ensureSlots } from "./slots.ts";
 import { normalizeInventory } from "./inventory.ts";
 import { inspirationCount } from "./model.ts";
@@ -566,13 +567,7 @@ export function read(raw: string): Sheet | any[] {
     let memo = memos.find((x) => x.name === known[id] || slug(x.name) === id);
     s.spells.push({ ...(memo || row(id)), id });
   }
-  for (let [id, name] of entries({
-    cp: "Медные",
-    sp: "Серебряные",
-    ep: "Электрум",
-    gp: "Золотые",
-    pp: "Платиновые",
-  }))
+  for (const { id, name } of [...denominations].reverse())
     s.coins.push(row(name, { id, quantity: val(d.coins?.[id], 0) }));
   if (!s.lore.some((r) => r.path === "prof")) {
     const p = entries(d.prof)
